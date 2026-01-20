@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .api import router as api_router
 from .config import ensure_data_dirs, settings
+from .storage import job_storage
 from .ws import router as ws_router
 
 
@@ -25,9 +26,9 @@ def create_app() -> FastAPI:
     @app.on_event("startup")
     async def _startup() -> None:
         ensure_data_dirs()
+        await job_storage.load()
 
     return app
 
 
 app = create_app()
-

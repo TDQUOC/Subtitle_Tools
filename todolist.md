@@ -26,15 +26,16 @@
 
 ## Step 2: Backend API + Job Model + Storage
 **Description:** Implement FastAPI app, job model, jobs persistence, and core REST endpoints.
-**Status:** PENDING
+**Status:** DONE
 **Estimate (Agent):** 1–2 hrs
 **Estimate (Solo Dev):** 4–8 hrs
 
 ### Tasks:
-- [ ] Implement `Job` + `JobParams` model
-- [ ] Persist jobs to `./data/jobs.json`
-- [ ] Implement `POST /api/jobs`, `GET /api/jobs/{job_id}`, `GET /api/jobs/{job_id}/download`
-- [ ] Enable CORS for local dev (`localhost:5173`)
+- [x] Implement `Job` + `JobParams` model
+- [x] Persist jobs to `./data/jobs.json`
+- [x] Implement `POST /api/jobs`, `GET /api/jobs/{job_id}`, `GET /api/jobs/{job_id}/download`
+- [x] Enable CORS for local dev (`localhost:5173`)
+
 
 ---
 
