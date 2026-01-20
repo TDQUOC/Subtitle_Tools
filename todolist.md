@@ -83,15 +83,15 @@
 
 ## Step 6: Frontend UI + Docs + Tests
 **Description:** Build the React UI with progress display and download, plus lightweight tests and complete docs.
-**Status:** PENDING
+**Status:** DONE
 **Estimate (Agent):** 2–4 hrs
 **Estimate (Solo Dev):** 1–2 days
 
 ### Tasks:
-- [ ] Implement Upload/Options/Progress/Result panels
-- [ ] Connect to backend REST + WS; add polling fallback
-- [ ] Add backend lightweight unit tests (SRT timestamps increasing)
-- [ ] Finish READMEs with install/run instructions (ffmpeg, Python, Node)
+- [x] Implement Upload/Options/Progress/Result panels
+- [x] Connect to backend REST + WS; add polling fallback
+- [x] Add backend lightweight unit tests (SRT timestamps increasing)
+- [x] Finish READMEs with install/run instructions (ffmpeg, Python, Node)
 
 ---
 
