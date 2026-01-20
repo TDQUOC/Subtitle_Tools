@@ -12,15 +12,15 @@
 
 ## Step 1: Scaffold Monorepo Structure
 **Description:** Create backend/frontend folder structure, baseline configs, and local data directories.
-**Status:** PENDING
+**Status:** DONE
 **Estimate (Agent):** 20–40 min
 **Estimate (Solo Dev):** 1–2 hrs
 
 ### Tasks:
-- [ ] Create `/backend/app` module skeleton per `idea.md`
-- [ ] Create `/frontend` Vite+React skeleton per `idea.md`
-- [ ] Add `.github/AGENT_INSTRUCTIONS.md` (pointer to repo rules)
-- [ ] Add root `README.md` skeleton and per-package READMEs
+- [x] Create `/backend/app` module skeleton per `idea.md`
+- [x] Create `/frontend` Vite+React skeleton per `idea.md`
+- [x] Add `.github/AGENT_INSTRUCTIONS.md` (pointer to repo rules)
+- [x] Add root `README.md` skeleton and per-package READMEs
 
 ---
 
@@ -94,4 +94,3 @@
 ## Step N: Testing & Deployment
 **Status:** SKIP
 **Skip Reason:** Local-only tool; deployment/hosting not required for initial MVP.
-

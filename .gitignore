@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Node
+node_modules/
+dist/
+
+# OS / Editor
+.DS_Store
+
+# Local data (keep .gitkeep)
+data/*
+!data/**/.gitkeep
+
