@@ -10,6 +10,7 @@ venv/
 # Node
 node_modules/
 dist/
+*.tsbuildinfo
 
 # OS / Editor
 .DS_Store
@@ -17,4 +18,3 @@ dist/
 # Local data (keep .gitkeep)
 data/*
 !data/**/.gitkeep
-
