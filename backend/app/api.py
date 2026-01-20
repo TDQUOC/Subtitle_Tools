@@ -9,7 +9,7 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 
 from .config import settings
-from .jobs import save_and_publish
+from .jobs import save_and_publish, start_job
 from .models import ComputeType, DeviceType, Job, JobParams, JobStatus, JobStep, LanguageMode, ModelSize
 
 router = APIRouter()
@@ -84,7 +84,9 @@ async def create_job(
     )
 
     await save_and_publish(job, "uploaded")
+    await start_job(job_id)
     return {"job_id": job_id}
+
 
 
 @router.get("/jobs/{job_id}")

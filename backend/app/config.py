@@ -19,6 +19,9 @@ class Settings:
     logs_dir: Path = data_dir / "logs"
     jobs_path: Path = data_dir / "jobs.json"
 
+    ffmpeg_bin: str = os.getenv("FFMPEG_BIN", "ffmpeg")
+    stt_max_concurrent: int = int(os.getenv("STT_MAX_CONCURRENT", "1"))
+
     cors_origins: List[str] = None  # type: ignore[assignment]
 
     def __post_init__(self) -> None:
@@ -33,4 +36,3 @@ def ensure_data_dirs() -> None:
     settings.uploads_dir.mkdir(parents=True, exist_ok=True)
     settings.outputs_dir.mkdir(parents=True, exist_ok=True)
     settings.logs_dir.mkdir(parents=True, exist_ok=True)
-

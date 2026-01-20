@@ -54,15 +54,16 @@
 
 ## Step 4: Media + STT Pipeline (ffmpeg + faster-whisper)
 **Description:** Normalize audio with ffmpeg, run transcription with faster-whisper, and compute progress tied to timeline.
-**Status:** PENDING
+**Status:** DONE
 **Estimate (Agent):** 2–4 hrs
 **Estimate (Solo Dev):** 1–2 days
 
 ### Tasks:
-- [ ] Stream upload to disk under `./data/uploads/{job_id}/...`
-- [ ] Normalize audio to WAV mono 16k via ffmpeg
-- [ ] Load/cache WhisperModel per (model_size, device, compute_type)
-- [ ] Transcribe without VAD by default; update progress based on audio duration
+- [x] Stream upload to disk under `./data/uploads/{job_id}/...`
+- [x] Normalize audio to WAV mono 16k via ffmpeg
+- [x] Load/cache WhisperModel per (model_size, device, compute_type)
+- [x] Transcribe without VAD by default; update progress based on audio duration
+
 
 ---
 
