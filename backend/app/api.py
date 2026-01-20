@@ -9,8 +9,8 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 
 from .config import settings
+from .jobs import save_and_publish
 from .models import ComputeType, DeviceType, Job, JobParams, JobStatus, JobStep, LanguageMode, ModelSize
-from .storage import job_storage
 
 router = APIRouter()
 
@@ -83,7 +83,7 @@ async def create_job(
         params=params,
     )
 
-    await job_storage.upsert(job)
+    await save_and_publish(job, "uploaded")
     return {"job_id": job_id}
 
 
@@ -131,4 +131,3 @@ async def list_stt_languages() -> Dict[str, List[Dict[str, str]]]:
         {"code": "ru", "name": "Russian"},
     ]
     return {"languages": languages}
-

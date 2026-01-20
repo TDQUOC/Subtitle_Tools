@@ -41,13 +41,14 @@
 
 ## Step 3: WebSocket Progress Updates
 **Description:** Add WS endpoint and server push updates for job status/progress.
-**Status:** PENDING
+**Status:** DONE
 **Estimate (Agent):** 45–90 min
 **Estimate (Solo Dev):** 2–4 hrs
 
 ### Tasks:
-- [ ] Implement `WS /ws/jobs/{job_id}` with multi-client subscriptions
-- [ ] Broadcast `{ job_id, status, step, progress, message }` on updates
+- [x] Implement `WS /ws/jobs/{job_id}` with multi-client subscriptions
+- [x] Broadcast `{ job_id, status, step, progress, message }` on updates
+
 
 ---
 
