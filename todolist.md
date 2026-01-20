@@ -69,14 +69,15 @@
 
 ## Step 5: Translation + SRT Writing
 **Description:** Optional offline translation (Argos) and SRT generation via pysubs2 with correct timestamps.
-**Status:** PENDING
+**Status:** DONE
 **Estimate (Agent):** 1–2 hrs
 **Estimate (Solo Dev):** 4–8 hrs
 
 ### Tasks:
-- [ ] Implement `/api/translate/languages` (installed pairs)
-- [ ] Translate per segment text while preserving timestamps
-- [ ] Write `./data/outputs/{job_id}.srt` (UTF-8) and mark job done
+- [x] Implement `/api/translate/languages` (installed pairs)
+- [x] Translate per segment text while preserving timestamps
+- [x] Write `./data/outputs/{job_id}.srt` (UTF-8) and mark job done
+
 
 ---
 

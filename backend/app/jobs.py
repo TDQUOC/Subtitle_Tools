@@ -12,6 +12,7 @@ from .models import Job, JobStatus, JobStep, JobWsMessage
 from .storage import job_storage
 from .stt import Segment, transcribe_with_progress
 from .subtitles import write_srt
+from .translate import translate_segments_with_progress
 from .ws import ws_manager
 
 
@@ -112,6 +113,30 @@ async def _run_job(job_id: str) -> None:
             )
 
         await _append_job_log(job_id, f"[stt] detected_language={detected_language} segments={len(segments)}")
+
+        if job.params.translate:
+            source_lang = job.params.language_code if job.params.language_mode == "manual" else detected_language
+            if not source_lang:
+                raise RuntimeError("unable to determine source language for translation")
+            if not job.params.target_language_code:
+                raise RuntimeError("target_language_code is missing")
+
+            job.step = JobStep.translate
+            job.progress = 80
+            await save_and_publish(job, "translating")
+
+            async def on_translate(i: int, total: int) -> None:
+                ratio = (i / total) if total else 1.0
+                job.progress = _progress_clamp(80 + int(round(10 * ratio)))
+                await save_and_publish(job, "translating")
+
+            segments = await translate_segments_with_progress(
+                segments=segments,
+                from_code=source_lang,
+                to_code=job.params.target_language_code,
+                on_progress=on_translate,
+            )
+            await _append_job_log(job_id, "[translate] ok")
 
         job.step = JobStep.write_srt
         job.progress = 90

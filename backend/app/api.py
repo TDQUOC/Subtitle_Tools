@@ -11,6 +11,7 @@ from fastapi.responses import FileResponse
 from .config import settings
 from .jobs import save_and_publish, start_job
 from .models import ComputeType, DeviceType, Job, JobParams, JobStatus, JobStep, LanguageMode, ModelSize
+from .translate import list_installed_pairs
 
 router = APIRouter()
 
@@ -133,3 +134,12 @@ async def list_stt_languages() -> Dict[str, List[Dict[str, str]]]:
         {"code": "ru", "name": "Russian"},
     ]
     return {"languages": languages}
+
+
+@router.get("/translate/languages")
+async def list_translate_languages() -> Dict[str, Any]:
+    pairs, message = list_installed_pairs()
+    payload: Dict[str, Any] = {"pairs": pairs}
+    if message:
+        payload["message"] = message
+    return payload
