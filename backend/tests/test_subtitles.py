@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pysubs2
 
-from app.stt import Segment
-from app.subtitles import write_srt
+from backend.app.stt import Segment
+from backend.app.subtitles import write_srt
 
 
 def test_write_srt_creates_valid_srt(tmp_path: Path) -> None:
