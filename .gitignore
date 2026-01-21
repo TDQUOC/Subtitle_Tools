@@ -18,3 +18,10 @@ dist/
 # Local data (keep .gitkeep)
 data/*
 !data/**/.gitkeep
+# Models (large files, download on demand)
+models/whisper/*
+models/argos-translate/*
+!models/**/.gitkeep
+
+# FFmpeg portable (Windows)
+ffmpeg*/

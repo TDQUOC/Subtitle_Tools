@@ -11,6 +11,7 @@ from fastapi.responses import FileResponse
 from .config import settings
 from .jobs import save_and_publish, start_job
 from .models import ComputeType, DeviceType, Job, JobParams, JobStatus, JobStep, LanguageMode, ModelSize
+from .storage import job_storage
 from .translate import list_installed_pairs
 
 router = APIRouter()

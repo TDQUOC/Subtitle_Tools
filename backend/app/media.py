@@ -5,17 +5,37 @@ import shutil
 import sys
 import wave
 from pathlib import Path
+from typing import AsyncIterator, Callable, Awaitable, Optional
 
 
 def ffmpeg_install_instructions() -> str:
     if sys.platform.startswith("darwin"):
         return "Install ffmpeg: `brew install ffmpeg` (Homebrew)"
     if sys.platform.startswith("win"):
-        return "Install ffmpeg: `choco install ffmpeg` (Chocolatey) or download from ffmpeg.org and add to PATH"
+        return (
+            "Install ffmpeg: Download from ffmpeg.org and extract to project root folder "
+            "(e.g., ffmpeg-xxx/bin/ffmpeg.exe), or install via `choco install ffmpeg`"
+        )
     return "Install ffmpeg: `sudo apt-get install ffmpeg` (Debian/Ubuntu) or your distro package manager"
 
 
 def find_ffmpeg(bin_name: str = "ffmpeg") -> str | None:
+    """
+    Find ffmpeg binary.
+    
+    Args:
+        bin_name: Either 'ffmpeg' to search in PATH, or a full path to ffmpeg binary.
+    
+    Returns:
+        Path to ffmpeg if found, None otherwise.
+    """
+    # If bin_name is a full path, check if it exists
+    if bin_name and bin_name != "ffmpeg":
+        path = Path(bin_name)
+        if path.is_file():
+            return str(path)
+    
+    # Search in system PATH
     return shutil.which(bin_name)
 
 
@@ -24,12 +44,14 @@ async def normalize_to_wav_mono_16k(
     ffmpeg_bin: str,
     input_path: Path,
     output_wav_path: Path,
+    on_log: Optional[Callable[[str], Awaitable[None]]] = None,
 ) -> str:
     output_wav_path.parent.mkdir(parents=True, exist_ok=True)
 
     cmd = [
         ffmpeg_bin,
         "-y",
+        "-progress", "pipe:1",  # Output progress to stdout
         "-i",
         str(input_path),
         "-map",
@@ -49,11 +71,45 @@ async def normalize_to_wav_mono_16k(
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
-    stdout_b, stderr_b = await proc.communicate()
 
-    stdout = (stdout_b or b"").decode("utf-8", errors="replace")
-    stderr = (stderr_b or b"").decode("utf-8", errors="replace")
-    combined = "\n".join([s for s in [stdout.strip(), stderr.strip()] if s])
+    log_lines: list[str] = []
+    
+    # Read stderr in real-time (ffmpeg outputs progress info here)
+    async def read_stream(stream: asyncio.StreamReader, prefix: str) -> None:
+        while True:
+            line = await stream.readline()
+            if not line:
+                break
+            text = line.decode("utf-8", errors="replace").rstrip()
+            if text:
+                log_lines.append(f"[{prefix}] {text}")
+                if on_log:
+                    # Filter and format important ffmpeg messages
+                    if any(k in text.lower() for k in ["duration", "time=", "speed=", "size=", "stream", "error", "warning"]):
+                        await on_log(f"[ffmpeg] {text}")
+
+    # Read stdout for progress
+    async def read_progress(stream: asyncio.StreamReader) -> None:
+        while True:
+            line = await stream.readline()
+            if not line:
+                break
+            text = line.decode("utf-8", errors="replace").rstrip()
+            if text and on_log:
+                # Parse progress output
+                if text.startswith("out_time=") or text.startswith("speed="):
+                    await on_log(f"[ffmpeg] {text}")
+
+    # Run both readers concurrently
+    if proc.stdout and proc.stderr:
+        await asyncio.gather(
+            read_progress(proc.stdout),
+            read_stream(proc.stderr, "ffmpeg"),
+        )
+    
+    await proc.wait()
+
+    combined = "\n".join(log_lines[-20:]) if log_lines else ""  # Keep last 20 lines
 
     if proc.returncode != 0:
         raise RuntimeError(f"ffmpeg failed (code {proc.returncode}).\n{combined}")

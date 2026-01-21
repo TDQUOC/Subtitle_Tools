@@ -1,13 +1,24 @@
 from __future__ import annotations
 
 import asyncio
+import os
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 
+from .config import settings
 from .stt import Segment
+
+
+def _setup_argos_data_dir() -> None:
+    """Configure Argos Translate to use local models directory."""
+    argos_dir = str(settings.argos_models_dir)
+    # Set environment variables before importing argostranslate
+    os.environ["ARGOS_TRANSLATE_DATA_DIR"] = argos_dir
+    os.environ["XDG_DATA_HOME"] = str(settings.models_dir)
 
 
 def list_installed_pairs() -> Tuple[List[Dict[str, str]], Optional[str]]:
     try:
+        _setup_argos_data_dir()
         import argostranslate.translate  # type: ignore
     except Exception:
         return [], "argostranslate is not installed"
@@ -21,10 +32,12 @@ def list_installed_pairs() -> Tuple[List[Dict[str, str]], Optional[str]]:
             continue
         from_name = getattr(from_lang, "name", None) or str(from_code)
 
-        for tr in getattr(from_lang, "translations", []) or []:
+        # Use translations_from (newer API) or translations (older API)
+        translations = getattr(from_lang, "translations_from", None) or getattr(from_lang, "translations", []) or []
+        for tr in translations:
             to_lang = getattr(tr, "to_lang", None)
             to_code = getattr(to_lang, "code", None)
-            if not to_code:
+            if not to_code or to_code == from_code:  # Skip self-translations
                 continue
             to_name = getattr(to_lang, "name", None) or str(to_code)
 
@@ -59,8 +72,14 @@ def _translate_sync(
     from_code: str,
     to_code: str,
     on_index: Callable[[int, int], None],
+    on_log: Optional[Callable[[str], None]] = None,
 ) -> List[Segment]:
+    _setup_argos_data_dir()
     import argostranslate.translate  # type: ignore
+
+    if on_log:
+        on_log(f"Starting translation: {from_code} -> {to_code}")
+        on_log(f"Total segments to translate: {len(segments)}")
 
     translated: List[Segment] = []
     total = len(segments)
@@ -69,6 +88,12 @@ def _translate_sync(
         out = argostranslate.translate.translate(text, from_code, to_code)  # type: ignore[attr-defined]
         translated.append(Segment(start=seg.start, end=seg.end, text=str(out)))
         on_index(i, total)
+        if on_log and i % 10 == 0:  # Log every 10 segments to avoid spam
+            on_log(f"Translated {i}/{total} segments")
+    
+    if on_log:
+        on_log(f"Translation complete: {total} segments translated")
+    
     return translated
 
 
@@ -78,6 +103,7 @@ async def translate_segments_with_progress(
     from_code: str,
     to_code: str,
     on_progress: Callable[[int, int], Awaitable[None]],
+    on_log: Optional[Callable[[str], Awaitable[None]]] = None,
 ) -> List[Segment]:
     _ensure_pair_installed(from_code, to_code)
     loop = asyncio.get_running_loop()
@@ -85,11 +111,16 @@ async def translate_segments_with_progress(
     def _on_index(i: int, total: int) -> None:
         asyncio.run_coroutine_threadsafe(on_progress(i, total), loop)
 
+    def _on_log_sync(msg: str) -> None:
+        if on_log:
+            asyncio.run_coroutine_threadsafe(on_log(msg), loop)
+
     return await asyncio.to_thread(
         _translate_sync,
         segments=segments,
         from_code=from_code,
         to_code=to_code,
         on_index=_on_index,
+        on_log=_on_log_sync,
     )
 

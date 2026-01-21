@@ -73,4 +73,5 @@ class JobWsMessage(BaseModel):
     step: JobStep
     progress: int
     message: str
+    log: Optional[str] = None  # Single log line for real-time streaming
 

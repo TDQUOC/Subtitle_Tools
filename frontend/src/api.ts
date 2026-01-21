@@ -49,6 +49,7 @@ export type WsJobMessage = {
   step: JobStep;
   progress: number;
   message: string;
+  log?: string | null;
 };
 
 export type CreateJobRequest = {

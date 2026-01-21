@@ -16,7 +16,7 @@ from .translate import translate_segments_with_progress
 from .ws import ws_manager
 
 
-async def save_and_publish(job: Job, message: str) -> None:
+async def save_and_publish(job: Job, message: str, log: str | None = None) -> None:
     job.touch()
     await job_storage.upsert(job)
     ws_msg = JobWsMessage(
@@ -25,6 +25,7 @@ async def save_and_publish(job: Job, message: str) -> None:
         step=job.step,
         progress=job.progress,
         message=message,
+        log=log,
     )
     await ws_manager.broadcast(job.id, ws_msg.model_dump(mode="json"))
 
@@ -34,6 +35,19 @@ async def _append_job_log(job_id: str, line: str) -> None:
     log_path = settings.logs_dir / f"{job_id}.log"
     async with aiofiles.open(log_path, "a", encoding="utf-8") as f:
         await f.write(line.rstrip() + "\n")
+
+
+async def _broadcast_log(job: Job, log_line: str) -> None:
+    """Broadcast a log line to WebSocket clients without saving to storage."""
+    ws_msg = JobWsMessage(
+        job_id=job.id,
+        status=job.status,
+        step=job.step,
+        progress=job.progress,
+        message="",
+        log=log_line,
+    )
+    await ws_manager.broadcast(job.id, ws_msg.model_dump(mode="json"))
 
 
 _stt_semaphore = asyncio.Semaphore(settings.stt_max_concurrent)
@@ -79,10 +93,16 @@ async def _run_job(job_id: str) -> None:
         await save_and_publish(job, "normalizing audio")
 
         normalized_path = Path(settings.uploads_dir) / job_id / "normalized.wav"
+        
+        async def on_ffmpeg_log(line: str) -> None:
+            await _broadcast_log(job, f"[ffmpeg] {line}")
+            await _append_job_log(job_id, f"[ffmpeg] {line}")
+        
         ffmpeg_log = await normalize_to_wav_mono_16k(
             ffmpeg_bin=ffmpeg_path,
             input_path=input_path,
             output_wav_path=normalized_path,
+            on_log=on_ffmpeg_log,
         )
         await _append_job_log(job_id, "[ffmpeg] ok")
         if ffmpeg_log:
@@ -102,6 +122,10 @@ async def _run_job(job_id: str) -> None:
             job.progress = _progress_clamp(20 + int(round(60 * ratio)))
             await save_and_publish(job, "transcribing")
 
+        async def on_stt_log(line: str) -> None:
+            await _broadcast_log(job, f"[whisper] {line}")
+            await _append_job_log(job_id, f"[whisper] {line}")
+
         async with _stt_semaphore:
             segments, detected_language = await transcribe_with_progress(
                 audio_path=str(normalized_path),
@@ -110,6 +134,7 @@ async def _run_job(job_id: str) -> None:
                 compute_type=job.params.compute_type,
                 language=job.params.language_code if job.params.language_mode == "manual" else None,
                 on_progress=on_progress,
+                on_log=on_stt_log,
             )
 
         await _append_job_log(job_id, f"[stt] detected_language={detected_language} segments={len(segments)}")
@@ -130,11 +155,16 @@ async def _run_job(job_id: str) -> None:
                 job.progress = _progress_clamp(80 + int(round(10 * ratio)))
                 await save_and_publish(job, "translating")
 
+            async def on_translate_log(line: str) -> None:
+                await _broadcast_log(job, f"[argos] {line}")
+                await _append_job_log(job_id, f"[argos] {line}")
+
             segments = await translate_segments_with_progress(
                 segments=segments,
                 from_code=source_lang,
                 to_code=job.params.target_language_code,
                 on_progress=on_translate,
+                on_log=on_translate_log,
             )
             await _append_job_log(job_id, "[translate] ok")
 
