@@ -77,7 +77,10 @@ async def normalize_to_wav_mono_16k(
     # Read stderr in real-time (ffmpeg outputs progress info here)
     async def read_stream(stream: asyncio.StreamReader, prefix: str) -> None:
         while True:
-            line = await stream.readline()
+            try:
+                line = await asyncio.wait_for(stream.readline(), timeout=60.0)
+            except asyncio.TimeoutError:
+                break
             if not line:
                 break
             text = line.decode("utf-8", errors="replace").rstrip()
@@ -86,19 +89,28 @@ async def normalize_to_wav_mono_16k(
                 if on_log:
                     # Filter and format important ffmpeg messages
                     if any(k in text.lower() for k in ["duration", "time=", "speed=", "size=", "stream", "error", "warning"]):
-                        await on_log(f"[ffmpeg] {text}")
+                        try:
+                            await on_log(text)
+                        except Exception:
+                            pass  # Don't let log failures stop processing
 
     # Read stdout for progress
     async def read_progress(stream: asyncio.StreamReader) -> None:
         while True:
-            line = await stream.readline()
+            try:
+                line = await asyncio.wait_for(stream.readline(), timeout=60.0)
+            except asyncio.TimeoutError:
+                break
             if not line:
                 break
             text = line.decode("utf-8", errors="replace").rstrip()
             if text and on_log:
                 # Parse progress output
                 if text.startswith("out_time=") or text.startswith("speed="):
-                    await on_log(f"[ffmpeg] {text}")
+                    try:
+                        await on_log(text)
+                    except Exception:
+                        pass
 
     # Run both readers concurrently
     if proc.stdout and proc.stderr:
